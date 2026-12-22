@@ -244,11 +244,12 @@ struct UiConfig {
     int window_height = 800;
     int window_x = -1;      // -1 = center
     int window_y = -1;
+    int window_dpi = 0;     // DPI at the saved position, or 0 if unknown
     bool dark_mode = true;
     bool close_to_tray = false;
 };
 
-NLOHMANN_DEFINE_TYPE_NON_INTRUSIVE_WITH_DEFAULT(UiConfig, window_width, window_height, window_x, window_y, dark_mode, close_to_tray)
+NLOHMANN_DEFINE_TYPE_NON_INTRUSIVE_WITH_DEFAULT(UiConfig, window_width, window_height, window_x, window_y, window_dpi, dark_mode, close_to_tray)
 
 // ============================================================
 // Config V2 - Top-level configuration
@@ -285,6 +286,16 @@ struct TcpSynParkingConfig {
 
 NLOHMANN_DEFINE_TYPE_NON_INTRUSIVE_WITH_DEFAULT(TcpSynParkingConfig, enabled, watchdog_ms, pool_size)
 
+// UDP first-datagram parking. Startup-only, like TCP SYN parking. Pending
+// datagrams use a bounded per-port FIFO and are released by the injector.
+struct UdpPacketParkingConfig {
+    bool enabled = true;
+    int watchdog_ms = 20;
+    int pool_size = 1024;
+};
+
+NLOHMANN_DEFINE_TYPE_NON_INTRUSIVE_WITH_DEFAULT(UdpPacketParkingConfig, enabled, watchdog_ms, pool_size)
+
 struct ConfigV2 {
     int version = 2;
     ProxyTarget default_proxy;
@@ -303,8 +314,9 @@ struct ConfigV2 {
     std::string log_level = "info";             // Runtime log level: debug/info/warning/error
     DnsConfig dns;                              // NEW: DNS proxy configuration
     TcpSynParkingConfig tcp_syn_parking;        // SYN parking switch + tuning (startup only)
+    UdpPacketParkingConfig udp_packet_parking;  // UDP first-datagram parking (startup only)
 };
 
-NLOHMANN_DEFINE_TYPE_NON_INTRUSIVE_WITH_DEFAULT(ConfigV2, version, default_proxy, proxy_groups, next_group_id, default_exclude_cidrs, auto_rules, ui, io_threads, log_level, dns, tcp_syn_parking)
+NLOHMANN_DEFINE_TYPE_NON_INTRUSIVE_WITH_DEFAULT(ConfigV2, version, default_proxy, proxy_groups, next_group_id, default_exclude_cidrs, auto_rules, ui, io_threads, log_level, dns, tcp_syn_parking, udp_packet_parking)
 
 } // namespace clew

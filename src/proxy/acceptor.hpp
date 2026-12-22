@@ -85,7 +85,7 @@ private:
 
             accepted_count_.fetch_add(1);
 
-            // Spawn relay coroutine for this connection
+            // Independent relay directions coordinate their own teardown.
             asio::co_spawn(ioc_,
                 handle_connection(std::move(sock), tracker_, strand_, groups_),
                 asio::detached);
