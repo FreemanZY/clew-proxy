@@ -73,6 +73,9 @@ _INHERITED_GIT_LOCATION_VARS = (
     "GIT_ALTERNATE_OBJECT_DIRECTORIES",
     "GIT_PREFIX",
     "GIT_NAMESPACE",
+    "GIT_SHALLOW_FILE",
+    "GIT_GRAFT_FILE",
+    "GIT_CONFIG",
 )
 
 
@@ -765,6 +768,59 @@ class CleanupBranchesBehaviorTest(unittest.TestCase):
 
             self.assertFalse(marker.exists())
 
+
+
+    def test_fixture_ignores_inherited_git_path_overrides(self) -> None:
+        with tempfile.TemporaryDirectory() as tmpdir:
+            root = Path(tmpdir)
+            shallow = root / "shallow"
+            shallow.write_text("not-a-valid-shallow-line\n", encoding="utf-8")
+            graft = root / "grafts"
+            graft.write_text("not-a-graft\n", encoding="utf-8")
+            config = root / "outside-config"
+            config.write_text("[core]\n\tworktree = /outside/worktree\n", encoding="utf-8")
+            names = ("GIT_SHALLOW_FILE", "GIT_GRAFT_FILE", "GIT_CONFIG", "GIT_DEFAULT_HASH")
+            saved = {name: os.environ.get(name) for name in names}
+            os.environ["GIT_SHALLOW_FILE"] = str(shallow)
+            os.environ["GIT_GRAFT_FILE"] = str(graft)
+            os.environ["GIT_CONFIG"] = str(config)
+            os.environ["GIT_DEFAULT_HASH"] = "sha256"
+            try:
+                env = _git_env()
+                for name in ("GIT_SHALLOW_FILE", "GIT_GRAFT_FILE", "GIT_CONFIG"):
+                    self.assertNotIn(name, env)
+                repo = root / "repo"
+                repo.mkdir()
+                for args in (
+                    ["init", "-b", "main"],
+                    ["add", "README.md"],
+                    ["commit", "-m", "initial"],
+                ):
+                    if args[0] == "add":
+                        (repo / "README.md").write_text("ok\n", encoding="utf-8")
+                    subprocess.run(
+                        ["git", *args],
+                        cwd=repo,
+                        env=env,
+                        check=True,
+                        capture_output=True,
+                        text=True,
+                    )
+                seen = subprocess.run(
+                    ["git", "config", "--get", "core.worktree"],
+                    cwd=repo,
+                    env=env,
+                    capture_output=True,
+                    text=True,
+                )
+                self.assertNotEqual(seen.returncode, 0)
+                self.assertNotIn("/outside/worktree", seen.stdout)
+            finally:
+                for name, value in saved.items():
+                    if value is None:
+                        os.environ.pop(name, None)
+                    else:
+                        os.environ[name] = value
 
     def test_fixture_does_not_copy_inherited_template_hooks(self) -> None:
         with tempfile.TemporaryDirectory() as tmpdir:
