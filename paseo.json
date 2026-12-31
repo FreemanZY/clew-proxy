@@ -1,0 +1,32 @@
+{
+  "worktree": {
+    "setup": "for c in python3 git; do command -v \"$c\" >/dev/null || { echo \"Missing required tool: $c\" >&2; exit 1; }; done && test -f scripts/verify.sh",
+    "teardown": "bash .paseo/cleanup-branches.sh --teardown",
+    "teardownTimeoutMs": 30000
+  },
+  "scripts": {
+    "test": {
+      "command": "for f in $(git ls-files '*.sh'); do bash -n \"$f\" || exit 1; done && PYTHONDONTWRITEBYTECODE=1 python3 -B -m unittest tests.test_paseo_config"
+    },
+    "lint": {
+      "command": "for f in $(git ls-files '*.sh'); do bash -n \"$f\" || exit 1; done"
+    },
+    "cleanup-branches": {
+      "command": "bash .paseo/cleanup-branches.sh --prune"
+    }
+  },
+  "metadataGeneration": {
+    "title": {
+      "instructions": "Use a short imperative summary of the change. Do not include secrets, account names, or private paths."
+    },
+    "branchName": {
+      "instructions": "Use a lowercase conventional branch such as chore/paseo-worktree-cleanup. Do not include secrets or account names."
+    },
+    "commitMessage": {
+      "instructions": "Use a conventional commit subject and a short body. Do not include secrets or private paths."
+    },
+    "pullRequest": {
+      "instructions": "State what was configured, how to run the offline checks, and which existing CI files were left unchanged."
+    }
+  }
+}
